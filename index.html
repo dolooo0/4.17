@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>知心测试 · 饮食规划助手</title>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', 'Helvetica Neue', 'Noto Sans', sans-serif;
+        }
+
+        body {
+            background: #f4f8ef;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .app-container {
+            max-width: 750px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 40px;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+
+        .app-header {
+            background: white;
+            padding: 20px 24px 8px 24px;
+            border-bottom: 1px solid #e9efe5;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+        }
+        .logo {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #2b7a3e, #5f9e6e);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
+        }
+        .question-counter {
+            font-size: 0.85rem;
+            color: #6c8b6b;
+            font-weight: 600;
+            background: #eff3ea;
+            padding: 5px 14px;
+            border-radius: 40px;
+        }
+
+        .progress-area {
+            padding: 0 24px 12px 24px;
+        }
+        .progress-bar-bg {
+            background-color: #e2e8dd;
+            border-radius: 20px;
+            height: 8px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            background-color: #3b8c4a;
+            width: 0%;
+            height: 100%;
+            border-radius: 20px;
+            transition: width 0.25s ease;
+        }
+
+        .quiz-card {
+            padding: 24px 24px 36px 24px;
+        }
+        .question-text {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2d3e2b;
+            line-height: 1.35;
+            margin-bottom: 12px;
+        }
+        .ref-source {
+            font-size: 0.7rem;
+            color: #9bb894;
+            margin-bottom: 28px;
+            border-left: 3px solid #cfe3c7;
+            padding-left: 10px;
+        }
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin: 20px 0 32px;
+        }
+        .option-item {
+            background: #fefef7;
+            border: 1.5px solid #e2e9dc;
+            border-radius: 60px;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .option-item.selected {
+            border-color: #2c8c42;
+            background: #eef9e8;
+            box-shadow: 0 4px 10px rgba(44, 140, 66, 0.1);
+        }
+        .option-radio {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #bfd8b2;
+            border-radius: 50%;
+            margin-right: 14px;
+            position: relative;
+            cursor: pointer;
+            background: white;
+        }
+        .option-radio:checked {
+            border-color: #2c8c42;
+            background-color: #2c8c42;
+            box-shadow: inset 0 0 0 4px white;
+        }
+        .option-label {
+            font-size: 1rem;
+            font-weight: 500;
+            color: #2c3e2a;
+            flex: 1;
+            cursor: pointer;
+        }
+
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            gap: 15px;
+        }
+        .btn {
+            border: none;
+            padding: 12px 28px;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            background: #f0f4ec;
+            color: #3a5e35;
+        }
+        .btn-primary {
+            background: #3b8c4a;
+            color: white;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+        .btn-primary:hover {
+            background: #2d7239;
+        }
+        .btn-outline {
+            border: 1px solid #cbdcc2;
+            background: white;
+        }
+
+        .result-container {
+            padding: 28px 24px 48px;
+        }
+        .diet-badge {
+            display: inline-block;
+            background: #e6f3e2;
+            padding: 6px 20px;
+            border-radius: 40px;
+            color: #2b6e3c;
+            font-weight: 800;
+            margin-bottom: 20px;
+            font-size: 1rem;
+        }
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin: 28px 0 12px 0;
+            color: #2f5230;
+            border-left: 5px solid #7dbd6e;
+            padding-left: 14px;
+        }
+        .radar-wrapper {
+            max-width: 320px;
+            margin: 20px auto;
+        }
+        .advice-card {
+            background: #fafdf7;
+            border-radius: 28px;
+            padding: 18px;
+            margin: 16px 0;
+            border: 1px solid #dfecda;
+        }
+        .week-table, .month-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #ffffff;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+        }
+        .week-table th, .week-table td, .month-table th, .month-table td {
+            border: 1px solid #e2e8dc;
+            padding: 12px 10px;
+            text-align: left;
+            font-size: 0.85rem;
+            vertical-align: top;
+        }
+        .week-table th {
+            background: #eef3e9;
+            color: #2d5a2c;
+            font-weight: 700;
+        }
+        .reason-text {
+            background: #fef9e6;
+            padding: 20px;
+            border-radius: 24px;
+            line-height: 1.6;
+            color: #4e5e47;
+            margin: 24px 0;
+            font-size: 0.95rem;
+        }
+        .footer-bar {
+            margin-top: 40px;
+            text-align: center;
+            border-top: 1px solid #e2ecdb;
+            padding-top: 24px;
+            color: #8daa83;
+            font-size: 0.8rem;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+        .hidden {
+            display: none;
+        }
+        @media (max-width: 550px) {
+            .quiz-card {
+                padding: 20px;
+            }
+            .question-text {
+                font-size: 1.3rem;
+            }
+            .btn {
+                padding: 10px 20px;
+            }
+        }
+        .personal-tip {
+            background: #eef3ea;
+            border-radius: 20px;
+            padding: 12px 18px;
+            list-style: none;
+        }
+        .personal-tip li {
+            margin: 8px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container" id="app">
+    <div class="app-header">
+        <div class="logo">知心测试</div>
+        <div class="question-counter" id="questionCounter">1/30</div>
+    </div>
+    <div class="progress-area">
+        <div class="progress-bar-bg"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div id="quizPanel">
+        <div class="quiz-card" id="quizCard">
+            <div class="question-text" id="questionText">加载中...</div>
+            <div class="ref-source" id="refSource"></div>
+            <div class="options-list" id="optionsContainer"></div>
+            <div class="nav-buttons">
+                <button class="btn btn-outline" id="prevBtn">◀ 上一题</button>
+                <button class="btn btn-primary" id="nextBtn">下一题 ▶</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="resultPanel" class="result-container hidden"></div>
+</div>
+
+<script>
+    // ---------- 构建30道专业题目 (包含特殊时期、目标、上次对比新增“从未做过”) ----------
+    // 常用选项集
+    const likert5 = [
+        { text: "从不 / 几乎从不", val: 1 },
+        { text: "很少", val: 2 },
+        { text: "有时", val: 3 },
+        { text: "经常", val: 4 },
+        { text: "总是 / 每天如此", val: 5 }
+    ];
+    const freq4 = [
+        { text: "几乎不", val: 1 },
+        { text: "1-2次/周", val: 2 },
+        { text: "3-5次/周", val: 3 },
+        { text: "每天或几乎每天", val: 4 }
+    ];
+    const specialOptions = [
+        { text: "无特殊时期", val: "none" },
+        { text: "术后修复期", val: "postop" },
+        { text: "孕期", val: "pregnancy" },
+        { text: "生理期 (月经期)", val: "menstrual" }
+    ];
+    const goalOptions = [
+        { text: "均衡营养，维持健康", val: "balanced" },
+        { text: "控糖/低碳水，改善代谢", val: "lowcarb" },
+        { text: "轻断食/间歇性断食", val: "intermittent" },
+        { text: "增肌/高蛋白塑形", val: "muscle" }
+    ];
+    // 连续性题目：包含从未做过选项
+    const historyOptions = [
+        { text: "从未做过本测试", val: "first_time" },
+        { text: "明显改善，饮食更规律营养更均衡", val: "improved" },
+        { text: "略有改善，但旧问题仍存在", val: "slight" },
+        { text: "基本无变化", val: "same" },
+        { text: "出现了新的不良饮食习惯或健康问题", val: "worse_new" }
+    ];
+
+    // 题目数组
+    const QUESTIONS = [];
+
+    // 维度贡献辅助函数 (返回增量对象 nutrition, regularity, emotional, awareness, diversity)
+    function addQuestion(text, options, ref, dimFunc) {
+        QUESTIONS.push({ text, options, ref, dimFunc });
+    }
+
+    // 维度映射模板
+    const nutDiv = (v) => ({ nutrition: v*0.9, regularity: 0, emotional: 0, awareness: v*0.5, diversity: v*0.5 });
+    const regOnly = (v) => ({ nutrition: 0, regularity: v*1.2, emotional: 0, awareness: v*0.2, diversity: 0 });
+    const divOnly = (v) => ({ nutrition: v*0.4, regularity: 0, emotional: 0, awareness: v*0.3, diversity: v*1.2 });
+    const emotionOnly = (v) => ({ nutrition: -0.2*v, regularity: -0.1*v, emotional: (6-v)*1.5, awareness: 0, diversity: 0 });
+    const awareOnly = (v) => ({ nutrition: 0, regularity: 0, emotional: 0, awareness: v*1.2, diversity: 0 });
+    const fullHealth = (v) => ({ nutrition: v*0.7, regularity: v*0.5, emotional: 0, awareness: v*0.9, diversity: v*0.6 });
+
+    // 1.蔬菜摄入
+    addQuestion("您每周摄入蔬菜（尤其是深绿色叶菜）的频率？", freq4, "参考文献：中国居民膳食指南2022 · 蔬菜摄入建议", (v) => ({ nutrition: v*1.2, diversity: v*0.7, awareness: v*0.4, regularity:0, emotional:0 }));
+    // 2.水果摄入
+    addQuestion("您每天吃水果的量大约？", [{text:"不吃",val:1},{text:"很少<100g",val:2},{text:"100-200g",val:3},{text:"200-350g",val:4},{text:">350g",val:5}], "参考文献：中国居民膳食指南2022", (v) => ({ nutrition: v*0.8, diversity: v*0.9, awareness: v*0.3 }));
+    // 3.情绪化进食
+    addQuestion("当感到压力或情绪低落时，您会不自觉地吃更多（尤其甜食/高热量）？", likert5, "参考文献：营养心理学 (John Worobey) 情绪性饮食", (v) => emotionOnly(v));
+    // 4.早餐规律性
+    addQuestion("您每周吃早餐的天数？", [{text:"0-1天",val:1},{text:"2-3天",val:2},{text:"4-5天",val:3},{text:"6-7天",val:5}], "参考文献：中国居民膳食指南2022 · 规律三餐", (v) => regOnly(v*0.9));
+    // 5.主动饮水
+    addQuestion("您每天主动饮水（不含饮料）的量？", [{text:"<500ml",val:1},{text:"500-1000ml",val:2},{text:"1000-1500ml",val:3},{text:"1500-2000ml",val:4},{text:">2000ml",val:5}], "参考文献：中国居民膳食指南2022", (v) => awareOnly(v));
+    // 6.全谷物摄入
+    addQuestion("您食用全谷物/杂粮（燕麦、糙米等）的频率？", freq4, "参考文献：膳食纤维与代谢健康", (v) => ({ nutrition: v*0.9, diversity: v*0.8, awareness: v*0.5 }));
+    // 7.优质蛋白
+    addQuestion("您每餐保证足量优质蛋白（豆/鱼/肉/蛋）？", likert5, "参考文献：中国居民膳食指南2022", (v) => ({ nutrition: v*1.0, awareness: v*0.5, diversity: v*0.3 }));
+    // 8.加工食品频率
+    addQuestion("您摄入加工零食/含糖饮料/快餐的频率？", likert5, "参考文献：营养心理学 高糖高脂影响", (v) => ({ nutrition: -0.7*v, emotional: 0.4*v, awareness: 0.2*v }));
+    // 9.饮食规律性
+    addQuestion("您三餐时间规律，不暴饮暴食？", likert5, "参考文献：营养心理学 进食节律", (v) => regOnly(v*1.1));
+    // 10.食物多样性
+    addQuestion("您一周内摄入的食物种类（谷薯、蔬菜、水果、肉蛋奶等）丰富吗？", likert5, "参考文献：中国居民膳食指南2022 食物多样", (v) => divOnly(v*1.2));
+    // 11.特殊时期 (关键)
+    addQuestion("请问您目前是否处于以下特殊生理阶段？", specialOptions, "参考文献：特殊生理期营养护理指南", (v) => ({ nutrition:0, regularity:0, emotional:0, awareness:0, diversity:0 }));
+    // 12.饮食目标 (关键)
+    addQuestion("您当前最希望达成的饮食类型是？", goalOptions, "参考文献：个性化营养管理", (v) => ({ nutrition:0, regularity:0, emotional:0, awareness:0, diversity:0 }));
+    // 13.低血糖倾向 (体质)
+    addQuestion("您是否容易出现头晕、乏力、手抖等低血糖症状（尤其在饥饿时）？", likert5, "参考文献：临床营养学 低血糖管理", (v) => ({ nutrition: -0.2*v, awareness: v*0.6, regularity: -0.2*v }));
+    // 14.膳食补充剂习惯
+    addQuestion("您规律服用维生素/矿物质补充剂吗？", likert5, "参考文献：中国居民膳食营养素参考摄入量", (v) => ({ awareness: v*0.9, nutrition: v*0.3 }));
+    // 15.深夜进食倾向
+    addQuestion("深夜（21点后）是否会因情绪或习惯进食？", likert5, "参考文献：营养心理学 夜间进食", (v) => ({ emotional: (6-v)*1.0, regularity: -0.4*v }));
+    // 16.进食速度
+    addQuestion("您吃饭时通常细嚼慢咽吗？", likert5, "参考文献：膳食行为与饱腹感", (v) => ({ regularity: v*0.7, awareness: v*0.6 }));
+    // 17.外食频率
+    addQuestion("您每周外食/点外卖的频率？", [{text:"0次",val:5},{text:"1-2次",val:4},{text:"3-5次",val:2},{text:"6次以上",val:1}], "参考文献：中国居民膳食指南2022", (v) => ({ nutrition: v*0.4, awareness: v*0.5 }));
+    // 18.烹饪方式健康度
+    addQuestion("您日常烹饪多采用蒸煮炖，少油炸？", likert5, "参考文献：膳食与慢病预防", (v) => ({ nutrition: v*0.9, awareness: v*0.7 }));
+    // 19.运动配合
+    addQuestion("您每周进行中等强度运动（快走/跑步/游泳）的次数？", [{text:"0次",val:1},{text:"1-2次",val:2},{text:"3-4次",val:4},{text:"≥5次",val:5}], "参考文献：运动营养学", (v) => ({ awareness: v*0.9, nutrition: v*0.3, regularity: v*0.2 }));
+    // 20.奶制品摄入
+    addQuestion("您每日奶制品（牛奶/酸奶）摄入量？", likert5, "参考文献：中国居民膳食指南2022 钙摄入", (v) => ({ nutrition: v*0.7, diversity: v*0.6 }));
+    // 21.甜食渴望程度
+    addQuestion("您对甜点、含糖饮料的渴望程度？", likert5, "参考文献：营养心理学 糖依赖", (v) => ({ emotional: 0.6*v, nutrition: -0.5*v }));
+    // 22.膳食纤维摄入
+    addQuestion("您经常摄入豆类、菌菇等高纤维食物？", likert5, "参考文献：膳食纤维与肠道健康", (v) => ({ diversity: v*1.0, nutrition: v*0.8 }));
+    // 23.节食史
+    addQuestion("您在过去一年有过严格节食/断食经历？", likert5, "参考文献：直觉性饮食 Evelyn Tribole", (v) => ({ emotional: v*0.6, regularity: -0.3*v, awareness: 0.2*v }));
+    // 24.自主烹饪频率
+    addQuestion("您每周自己做饭的频率？", freq4, "参考文献：家庭烹饪与健康", (v) => ({ awareness: v*0.8, nutrition: v*0.5 }));
+    // 25.睡眠与食欲
+    addQuestion("睡眠不足时，您更容易感到饥饿或想吃高热量食物？", likert5, "参考文献：营养心理学 睡眠代谢", (v) => ({ emotional: v*0.9 }));
+    // 26.消化舒适度
+    addQuestion("您是否有腹胀、便秘等消化困扰？", likert5, "参考文献：肠道菌群与膳食", (v) => ({ nutrition: -0.3*v, awareness: v*0.4 }));
+    // 27.营养知识应用
+    addQuestion("您了解不同食物的营养素并主动搭配吗？", likert5, "参考文献：营养教育指南", (v) => fullHealth(v));
+    // 28.减盐意识
+    addQuestion("您会主动控制盐/酱油等调味品用量？", likert5, "参考文献：中国居民膳食指南2022 减盐", (v) => ({ awareness: v*1.0, nutrition: v*0.4 }));
+    // 29.上次测评对比 (连续性，含从未做过)
+    addQuestion("与上次完成本测评相比，您的饮食习惯和健康状况有何变化？", historyOptions, "参考文献：行为改变理论 (Prochaska)", (v) => ({ nutrition:0, regularity:0, emotional:0, awareness:0, diversity:0 }));
+    // 30.饮食日记习惯
+    addQuestion("您有记录饮食日记或使用健康App追踪饮食的习惯吗？", likert5, "参考文献：自我监控与饮食改善", (v) => ({ awareness: v*0.9, regularity: v*0.3 }));
+
+    console.assert(QUESTIONS.length === 30, "题目数量正确");
+
+    // 全局变量
+    let currentIndex = 0;
+    let selectedAnswers = new Array(30).fill(null);
+    let userGoal = "balanced";
+    let specialStatus = "none";
+    let hypoglycemiaRisk = false;
+    let lastHistory = "first_time";
+    let dimensionScores = { nutrition:0, regularity:0, emotional:0, awareness:0, diversity:0 };
+
+    // 获取地区与时令 (自动基于时区与月份)
+    function getSeasonalInfo() {
+        const now = new Date();
+        const month = now.getMonth(); // 0-11
+        let season = "";
+        if (month >= 2 && month <= 4) season = "春季";
+        else if (month >= 5 && month <= 7) season = "夏季";
+        else if (month >= 8 && month <= 10) season = "秋季";
+        else season = "冬季";
+        // 基于时区粗略推断地区倾向
+        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        let regionHint = "中东部";
+        if (timezone.includes("Shanghai") || timezone.includes("Chongqing") || timezone.includes("Asia/Shanghai")) regionHint = "华东/华中";
+        else if (timezone.includes("Guangzhou") || timezone.includes("Macau") || timezone.includes("Hong_Kong")) regionHint = "华南";
+        else if (timezone.includes("Urumqi") || timezone.includes("Lhasa")) regionHint = "西北/西南";
+        else if (timezone.includes("Harbin")) regionHint = "东北";
+        return { season, region: regionHint };
+    }
+
+    // 获取应季食品推荐文案
+    function getSeasonalFoods(season, region) {
+        const foodsMap = {
+            "春季": ["春笋", "菠菜", "草莓", "豌豆苗", "荠菜"],
+            "夏季": ["冬瓜", "苦瓜", "丝瓜", "西瓜", "绿豆", "番茄"],
+            "秋季": ["莲藕", "山药", "梨", "百合", "南瓜", "银耳"],
+            "冬季": ["白萝卜", "白菜", "冬笋", "羊肉", "柑橘", "红枣"]
+        };
+        let foods = foodsMap[season] || foodsMap["秋季"];
+        return `根据当前${season}（地区倾向${region}），推荐多食用：${foods.slice(0,4).join('、')}等时令食材，新鲜且营养密度更高。`;
+    }
+
+    // DOM 元素
+    const quizPanel = document.getElementById("quizPanel");
+    const resultPanel = document.getElementById("resultPanel");
+    const questionText = document.getElementById("questionText");
+    const refSource = document.getElementById("refSource");
+    const optionsContainer = document.getElementById("optionsContainer");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const counterSpan = document.getElementById("questionCounter");
+    const progressFill = document.getElementById("progressFill");
+
+    function renderCurrent() {
+        const q = QUESTIONS[currentIndex];
+        questionText.innerText = q.text;
+        refSource.innerText = q.ref;
+        const selectedVal = selectedAnswers[currentIndex];
+        const optionsHtml = q.options.map((opt, idx) => {
+            const isChecked = (selectedVal === opt.val);
+            return `
+                <div class="option-item ${isChecked ? 'selected' : ''}" data-val="${opt.val}">
+                    <input type="radio" name="question" class="option-radio" value="${opt.val}" id="opt_${idx}" ${isChecked ? 'checked' : ''}>
+                    <label class="option-label" for="opt_${idx}">${opt.text}</label>
+                </div>
+            `;
+        }).join('');
+        optionsContainer.innerHTML = optionsHtml;
+        // 绑定点击事件
+        document.querySelectorAll('.option-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                const radio = item.querySelector('input[type="radio"]');
+                if(radio) {
+                    radio.checked = true;
+                    const val = radio.value;
+                    selectedAnswers[currentIndex] = val;
+                    document.querySelectorAll('.option-item').forEach(oi => oi.classList.remove('selected'));
+                    item.classList.add('selected');
+                }
+            });
+        });
+        document.querySelectorAll('.option-radio').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                selectedAnswers[currentIndex] = e.target.value;
+                document.querySelectorAll('.option-item').forEach(oi => oi.classList.remove('selected'));
+                e.target.closest('.option-item').classList.add('selected');
+            });
+        });
+        updateHeaderProgress();
+    }
+
+    function updateHeaderProgress() {
+        counterSpan.innerText = `${currentIndex+1}/${QUESTIONS.length}`;
+        const percent = ((currentIndex+1) / QUESTIONS.length) * 100;
+        progressFill.style.width = `${percent}%`;
+    }
+
+    // 计算维度总分 + 提取用户信息
+    function computeFullReport() {
+        let dims = { nutrition:0, regularity:0, emotional:0, awareness:0, diversity:0 };
+        for(let i=0; i<QUESTIONS.length; i++) {
+            const rawVal = selectedAnswers[i];
+            if(rawVal === null || rawVal === undefined) continue;
+            if(i === 11) { userGoal = rawVal; continue; }
+            if(i === 10) { specialStatus = rawVal; continue; }
+            if(i === 29) { lastHistory = rawVal; continue; }
+            const numericVal = parseFloat(rawVal);
+            if(isNaN(numericVal)) continue;
+            const dimFunc = QUESTIONS[i].dimFunc;
+            if(dimFunc) {
+                const add = dimFunc(numericVal);
+                dims.nutrition += add.nutrition || 0;
+                dims.regularity += add.regularity || 0;
+                dims.emotional += add.emotional || 0;
+                dims.awareness += add.awareness || 0;
+                dims.diversity += add.diversity || 0;
+            }
+            if(i === 12 && numericVal >= 4) hypoglycemiaRisk = true;
+        }
+        // 归一化 0-100
+        const maxNorm = { nutrition:48, regularity:45, emotional:42, awareness:50, diversity:44 };
+        let norm = {};
+        for(let k in dims) {
+            let maxV = maxNorm[k] || 45;
+            let score = Math.min(100, Math.max(0, (dims[k]/maxV)*100));
+            norm[k] = Math.round(score);
+        }
+        dimensionScores = norm;
+        const goalMap = { balanced:"均衡型", lowcarb:"控糖型", intermittent:"轻断食型", muscle:"增肌型" };
+        const goalDisplay = goalMap[userGoal] || "均衡型";
+        return { dims: norm, goalDisplay, specialStatus, hypoglycemiaRisk, lastHistory };
+    }
+
+    // 一周规划表格
+    function generateWeekPlan(goalDisplay, hypo, special) {
+        const days = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+        let plans = [];
+        if(goalDisplay === "控糖型") {
+            plans = hypo ? 
+                ["早餐必吃(鸡蛋+全麦)", "低碳午餐+蛋白", "断碳日晚餐(蔬菜+鱼)", "加餐防低血糖(坚果)", "优质脂肪+膳食纤维", "周六低GI水果放纵", "轻断碳+蛋白质"] :
+                ["低碳早餐", "控糖杂粮饭", "绿叶蔬菜+瘦肉", "无糖酸奶下午茶", "低碳日+豆制品", "放松日适量碳水", "复碳轻断食"];
+        } else if(goalDisplay === "轻断食型") {
+            plans = ["16:8窗口 10-18点", "高蛋白早午餐", "蔬果纤维午餐", "轻晚餐+充足饮水", "断食日电解质水", "周六正常三餐", "周日复食营养密集"];
+        } else if(goalDisplay === "增肌型") {
+            plans = ["高蛋白+慢碳", "鸡胸+糙米+西兰花", "牛肉+土豆+深绿菜", "蛋白粉+坚果加餐", "鱼类+藜麦", "放纵日提高热量", "红肉+维生素丰富"];
+        } else {
+            plans = ["杂粮+蛋奶+多彩蔬果", "鱼/豆制品+深色蔬菜", "瘦肉+菌菇+糙米", "鸡胸+藜麦沙拉", "豆制品+薯类", "健康轻食/适度放纵", "炖汤+全谷物"];
+        }
+        if(special !== "none") plans = plans.map(p => p + " + 特殊期营养强化(铁/叶酸)");
+        let rows = "";
+        for(let i=0;i<7;i++) rows += `<tr><th>${days[i]}</th><td>${plans[i] || plans[0]}</td></tr>`;
+        return `<table class="week-table"><thead><tr><th>日期</th><th>核心饮食方案</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    // 一个月分阶段规划 (四周表格)
+    function generateMonthPlan(goalDisplay, hypo) {
+        let stages = [];
+        if(goalDisplay === "控糖型") {
+            stages = ["第一周: 戒除含糖饮料，主食减半，早餐务必吃", "第二周: 替换为低GI粗粮，增加蔬菜比例，监测血糖", "第三周: 严格控糖+211餐盘，加入抗阻运动", "第四周: 巩固习惯，尝试轻断食16:8 (低血糖者谨慎)"];
+        } else if(goalDisplay === "轻断食型") {
+            stages = ["第一周: 适应12:12断食窗，保证营养密度", "第二周: 延长至14:10，非断食期足量蛋白", "第三周: 16:8稳定执行，避免节食过度", "第四周: 灵活调整，根据感受优化窗口"];
+        } else if(goalDisplay === "增肌型") {
+            stages = ["第一周: 蛋白质1.6g/kg体重+基础力量训练", "第二周: 增加碳水摄入时机，训练后快碳", "第三周: 肌酸搭配高蛋白，渐进超负荷", "第四周: 冲击期，调整脂肪比例并监测体脂"];
+        } else {
+            stages = ["第一周: 食物日记，识别营养缺口", "第二周: 增加5种新蔬果，改善多样性", "第三周: 强化规律三餐，早餐必备", "第四周: 正念饮食，减少情绪化进食"];
+        }
+        if(hypo && goalDisplay === "控糖型") stages = stages.map(s => s + " (随身携带零食防低血糖)");
+        let rows = "";
+        stages.forEach((stage, idx) => { rows += `<tr><th>第${idx+1}周</th><td>${stage}</td></tr>`; });
+        return `<table class="month-table"><thead><tr><th>阶段</th><th>饮食调整方向</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    // 个性化建议 (3-5条) 结合时令
+    function genPersonalTips(dims, hypo, special, seasonalText) {
+        let tips = [];
+        if(dims.nutrition < 60) tips.push("🥬 增加深绿色叶菜和优质蛋白，提升营养密度");
+        if(dims.regularity < 55) tips.push("⏰ 设定三餐闹钟，早餐必须在起床后1小时内完成");
+        if(dims.emotional > 55) tips.push("🧘 练习情绪日记，用散步/冥想替代情绪化进食");
+        if(hypo) tips.push("⚠️ 低血糖体质：绝不可舍弃早餐，随身携带无糖酸奶/一小把坚果");
+        if(special !== "none") tips.push(`❤️ ${special === 'pregnancy'?'孕期':special==='postop'?'术后修复':'生理期'}需额外补充铁、钙和优质蛋白，请遵医嘱调整`);
+        if(dims.diversity < 50) tips.push("🌈 每周尝试至少15种食材，彩虹饮食法");
+        if(dims.awareness < 55) tips.push("📖 学习食物标签，减少隐形糖盐");
+        tips.push(`🌱 时令推荐：${seasonalText}`);
+        if(tips.length < 3) tips.push("🍵 餐前饮水，细嚼慢咽，每口咀嚼20下");
+        return tips.slice(0,5);
+    }
+
+    // 展示结果
+    function showResult() {
+        const report = computeFullReport();
+        const { season, region } = getSeasonalInfo();
+        const seasonalAdvice = getSeasonalFoods(season, region);
+        
+        const storageKey = "zhixin_diet_prev_scores";
+        let prevData = localStorage.getItem(storageKey);
+        let improveMsg = "";
+        const isFirstTime = (report.lastHistory === "first_time");
+        if(isFirstTime || !prevData) {
+            improveMsg = "初次使用本测评，无历史对比数据。建议一个月后复测，追踪改善轨迹。";
+        } else {
+            let prev = JSON.parse(prevData);
+            let changes = [];
+            if(prev.nutrition && report.dims.nutrition > prev.nutrition) changes.push("营养均衡度↑改善");
+            else if(prev.nutrition && report.dims.nutrition < prev.nutrition) changes.push("营养均衡度↓需加强");
+            if(prev.regularity && report.dims.regularity > prev.regularity) changes.push("饮食规律性改善");
+            else if(prev.regularity && report.dims.regularity < prev.regularity) changes.push("规律性下降，重建习惯");
+            if(prev.emotional && report.dims.emotional < prev.emotional) changes.push("情绪化进食倾向降低 ✓");
+            else if(prev.emotional && report.dims.emotional > prev.emotional) changes.push("情绪进食倾向上升，关注压力");
+            if(prev.awareness && report.dims.awareness > prev.awareness) changes.push("健康意识增强");
+            if(prev.diversity && report.dims.diversity > prev.diversity) changes.push("食物多样性进步");
+            if(changes.length===0) improveMsg = "与上次相比，各维度基本持平，持续努力。";
+            else improveMsg = changes.join("；");
+            if(report.lastHistory === "worse_new") improveMsg += "。您反馈出现了新的不良习惯，建议重新夯实基础原则。";
+            else if(report.lastHistory === "improved") improveMsg = "🎉 您反馈明显改善！"+improveMsg;
+        }
+        // 保存本次结果
+        localStorage.setItem(storageKey, JSON.stringify({ nutrition:report.dims.nutrition, regularity:report.dims.regularity, emotional:report.dims.emotional, awareness:report.dims.awareness, diversity:report.dims.diversity, goal:report.goalDisplay }));
+
+        const weekTable = generateWeekPlan(report.goalDisplay, report.hypoglycemiaRisk, report.specialStatus);
+        const monthTable = generateMonthPlan(report.goalDisplay, report.hypoglycemiaRisk);
+        const personalTipsList = genPersonalTips(report.dims, report.hypoglycemiaRisk, report.specialStatus, seasonalAdvice);
+        const radarData = [report.dims.nutrition, report.dims.regularity, report.dims.emotional, report.dims.awareness, report.dims.diversity];
+        
+        const reasonText = `【规划详细依据】根据您的测评结果，主要目标为「${report.goalDisplay}」${report.hypoglycemiaRisk ? '，且存在低血糖倾向，因此饮食方案坚决保留早餐及加餐，避免断碳过度' : ''}${report.specialStatus !== 'none' ? `，当前处于${report.specialStatus}，需要强化特定营养（铁/叶酸/蛋白质）` : ''}。雷达图显示，您的${report.dims.nutrition<65?'营养均衡度偏弱，需要增加深色蔬菜和优质蛋白':'营养基础较好'}，同时${report.dims.emotional>55?'情绪化进食需要干预，推荐正念练习':'情绪进食控制良好'}。一周规划中周一设为温和低碳日（断碳日），周六设置适度“放纵餐”提升依从性；一个月分阶段调整，从戒断添加糖到优化餐盘结构，逐步形成可持续习惯。所有建议遵循《中国居民膳食指南》及营养心理学原则，确保安全有效。结合当前${season}，增加时令食材摄入可提升微量营养素。`;
+
+        const resultHtml = `
+            <div style="text-align:center"><span class="diet-badge">🍽️ 您的饮食类型 · ${report.goalDisplay}</span></div>
+            <div class="radar-wrapper"><canvas id="radarChart" width="300" height="300"></canvas></div>
+            <div class="ref-source" style="text-align:center; margin-bottom:10px;">📚 本测评参考《中国居民膳食指南（2022）》《营养心理学》《Intuitive Eating》等权威著作</div>
+            <div class="section-title">📈 改善追踪分析</div>
+            <div class="advice-card">${improveMsg}</div>
+            <div class="section-title">🗓️ 未来一周饮食规划表</div>
+            ${weekTable}
+            <div class="section-title">📆 未来一个月阶段性调整</div>
+            ${monthTable}
+            <div class="reason-text"><strong>📖 规划详细原因</strong><br>${reasonText}</div>
+            <div class="section-title">✨ 个性化特别建议</div>
+            <ul class="personal-tip">${personalTipsList.map(tip => `<li>✅ ${tip}</li>`).join('')}</ul>
+            <div class="footer-bar">
+                <div>📢 公众号：@您的知心测试 · 专业膳食陪伴</div>
+                <div class="action-buttons">
+                    <button class="btn btn-outline" id="saveReportHint">💾 保存报告 (示意)</button>
+                    <button class="btn btn-primary" id="restartTestBtn">🔄 重新测试</button>
+                </div>
+                <div style="margin-top:16px;">📅 建议您一个月后再来进行检测，追踪改善轨迹</div>
+            </div>
+        `;
+        resultPanel.innerHTML = resultHtml;
+        quizPanel.classList.add("hidden");
+        resultPanel.classList.remove("hidden");
+        new Chart(document.getElementById("radarChart"), {
+            type: 'radar',
+            data: { labels: ["营养均衡度", "饮食规律性", "情绪化进食倾向", "健康意识", "食物多样性"], datasets: [{ label: '您的得分', data: radarData, backgroundColor: 'rgba(85, 159, 85, 0.2)', borderColor: '#3b8c4a', borderWidth: 2, pointBackgroundColor: '#2b6e3c' }] },
+            options: { responsive: true, maintainAspectRatio: true, scales: { r: { min: 0, max: 100, ticks: { stepSize: 20 } } } }
+        });
+        document.getElementById("restartTestBtn")?.addEventListener("click", () => location.reload());
+        document.getElementById("saveReportHint")?.addEventListener("click", () => alert("报告已缓存至本地，可截图保存。"));
+    }
+
+    function nextOrSubmit() {
+        if(selectedAnswers[currentIndex] === null || selectedAnswers[currentIndex] === undefined) {
+            alert("请先选择当前题目的选项");
+            return;
+        }
+        if(currentIndex < QUESTIONS.length-1) {
+            currentIndex++;
+            renderCurrent();
+        } else {
+            if(confirm("已完成全部30道专业题目，确认提交并生成饮食规划报告？")) {
+                showResult();
+            }
+        }
+    }
+    function prev() {
+        if(currentIndex > 0) {
+            currentIndex--;
+            renderCurrent();
+        } else alert("已是第一题");
+    }
+    prevBtn.addEventListener("click", prev);
+    nextBtn.addEventListener("click", nextOrSubmit);
+    renderCurrent();
+</script>
+</body>
+</html>
